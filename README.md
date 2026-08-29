@@ -96,6 +96,31 @@ sudo mv /tmp/kubectl /usr/local/bin/kubectl
 kubectl version --client
 ```
 
+## Cloud Agent 環境（自動セットアップ）
+
+Cursor Cloud Agent 用に、上記の手順を自動化した設定を `.cursor/` に用意しています。
+
+- `.cursor/environment.json` … 環境定義（`install` と `start` を宣言）
+- `.cursor/install.sh` … Docker Engine・kind・kubectl の冪等インストールと Go モジュールの準備
+- `.cursor/start.sh` … 起動ごとの初期化（Docker デーモン起動、inotify 上限の引き上げ など）
+- `scripts/kind-up.sh` / `scripts/kind-down.sh` … 学習用クラスタの作成・削除
+
+クラスタを立ち上げて動作確認するには次を実行します。
+
+```bash
+scripts/kind-up.sh --demo     # learn クラスタを作り、nginx を Deployment/Service で公開
+kubectl port-forward svc/web 8080:80
+curl http://localhost:8080/   # "Welcome to nginx!" が返れば成功
+scripts/kind-down.sh          # 後片付け
+```
+
+### ネスト環境ならではの注意点
+
+Cloud Agent の VM はコンテナの中で動くため、素直に `kind create cluster` すると失敗します。`.cursor/start.sh` は次の 2 点を吸収しています。
+
+- **ストレージ**: VM の `/` は overlayfs なので、Docker の `overlay2` も kind ノード内の containerd も overlay を重ねられず `invalid argument` で落ちます。ext4 のループバックイメージ（`/var/lib/kind-docker-data.img`）を `/mnt/docker-data` にマウントし、そこを Docker の `data-root` にすることで解決します。
+- **ネットワーク**: この VM のホスト側ファイアウォールはデフォルトの Docker ブリッジ（`172.17.0.0/16`）だけを NAT します。kind が作る専用ネットワークは egress が遮断され、イメージ pull がタイムアウトします。そのため `KIND_EXPERIMENTAL_DOCKER_NETWORK=bridge` を既定にし、kind をデフォルトブリッジ上で動かしています（単一ノード構成向け）。
+
 ## これからやること
 
 1. kind でクラスタを作り、kubectl で Cluster / Node を観察する
@@ -113,3 +138,10 @@ kubectl version --client
 - Public リポジトリ `melank/learn-k8s-in-go` を作成した
 - `go.mod` でモジュール `github.com/melank/learn-k8s-in-go`（Go 1.22.2）を宣言した
 - Docker はパッケージ導入後もデーモン未起動・権限不足で一度失敗し、ログと `ls` / `id` で切り分けた
+
+### 2026-08-29: Cloud Agent 環境の自動化
+
+- `.cursor/environment.json` と `install.sh` / `start.sh`、`scripts/kind-up.sh` を追加し、Docker・kind・kubectl の導入とクラスタ作成を自動化した
+- ネスト環境では overlay を重ねられず、ext4 ループバックを Docker の `data-root` にする必要があると分かった
+- kind 専用ネットワークは egress が遮断され、デフォルトブリッジ（`KIND_EXPERIMENTAL_DOCKER_NETWORK=bridge`）に載せると解決した
+- `kind create cluster` → nginx を Deployment/Service で公開し、`Welcome to nginx!` を `curl` で確認した
