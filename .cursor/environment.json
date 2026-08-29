@@ -1,0 +1,6 @@
+{
+  "name": "learn-k8s-in-go",
+  "user": "ubuntu",
+  "install": "bash scripts/setup-env.sh",
+  "start": "bash scripts/start-env.sh"
+}
