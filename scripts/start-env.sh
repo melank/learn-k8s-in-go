@@ -40,4 +40,10 @@ if command -v iptables-legacy >/dev/null 2>&1; then
   sudo iptables-legacy -P FORWARD ACCEPT || true
 fi
 
+log "gh browse の既定ブラウザ設定"
+# ヘッドレス VM では xdg-open が失敗するため、gh browse が URL を表示するようにする。
+if command -v gh >/dev/null 2>&1; then
+  gh config set browser echo 2>/dev/null || true
+fi
+
 log "start フェーズ完了"
