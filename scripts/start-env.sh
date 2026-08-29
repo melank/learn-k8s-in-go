@@ -4,6 +4,8 @@
 # 冪等かつ再起動に強いように書いてあり、準備完了を確認してから return する。
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
 log() { printf '\n=== %s ===\n' "$*"; }
 
 log "sysctl (Kubernetes in Docker 向け)"
@@ -41,9 +43,12 @@ if command -v iptables-legacy >/dev/null 2>&1; then
 fi
 
 log "gh browse の既定ブラウザ設定"
-# ヘッドレス VM では xdg-open が失敗するため、gh browse が URL を表示するようにする。
+# ヘッドレス VM では既定の xdg-open が開けるブラウザを見つけられず失敗する。
+# VNC 仮想デスクトップの Chrome で開くラッパーを既定ブラウザにする
+# （Cloud Agent の仮想デスクトップ上で閲覧できる）。
+# URL を出力するだけにしたい場合は下行を `gh config set browser echo` に変える。
 if command -v gh >/dev/null 2>&1; then
-  gh config set browser echo 2>/dev/null || true
+  gh config set browser "${SCRIPT_DIR}/open-url.sh" 2>/dev/null || true
 fi
 
 log "start フェーズ完了"
