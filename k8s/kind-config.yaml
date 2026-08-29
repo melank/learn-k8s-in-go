@@ -1,0 +1,13 @@
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: learn-k8s
+# Cloud Agent / nested-container 環境向けの設定。
+# ホストカーネル (nf_tables) と node 内 iptables-nft の互換性問題で
+# kube-proxy の iptables モードが失敗するため、nftables モードを使う。
+kubeadmConfigPatches:
+  - |
+    apiVersion: kubeproxy.config.k8s.io/v1alpha1
+    kind: KubeProxyConfiguration
+    mode: nftables
+nodes:
+  - role: control-plane
