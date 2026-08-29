@@ -9,13 +9,21 @@ set -euo pipefail
 
 CLUSTER_NAME="learn-k8s"
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "${DIR}/.." && pwd)"
+
+# dockerd が起動していなければ start-env.sh で起動する（毎起動の初期化が
+# 走っていないシェルでも動くように自己修復する）。
+if ! sudo docker info >/dev/null 2>&1; then
+  echo "dockerd が起動していないため scripts/start-env.sh を実行します。"
+  bash "${REPO_ROOT}/scripts/start-env.sh"
+fi
 
 # docker グループがまだ現在シェルに反映されていなければ sg で入り直す。
 if ! docker info >/dev/null 2>&1; then
   if id -nG "$(id -un)" | tr ' ' '\n' | grep -qx docker; then
     exec sg docker -c "'${BASH_SOURCE[0]}' $*"
   fi
-  echo "docker にアクセスできません。scripts/start-env.sh を先に実行してください。" >&2
+  echo "docker にアクセスできません。'newgrp docker' を実行してから再試行してください。" >&2
   exit 1
 fi
 
